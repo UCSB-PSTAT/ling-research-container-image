@@ -17,11 +17,18 @@ RUN apt update && \
 #-- Install SRILM
 RUN mkdir /usr/bin/srilm
 WORKDIR /usr/bin/srilm
-RUN wget https://sjtodd.github.io/ling110/srilm-1.7.3.tar.gz && \
+COPY me_patch.diff .
+RUN wget -q https://sjtodd.github.io/ling110/srilm-1.7.3.tar.gz && \
     tar xvf srilm-1.7.3.tar.gz && \
+    # Fix SRILM path in top-level Makefile
     sed -i '1i SRILM = /usr/bin/srilm' Makefile && \
+    # Inject -std=gnu89 into all Makefiles to ensure C compatibility on GCC 14+
+    find . -name "Makefile*" -exec sed -i 's/CFLAGS +=/CFLAGS += -std=gnu89 /g' {} + && \
+    # Apply template instantiation fix. Use -p0 because the diff paths are relative to the root.
+    patch -p0 < me_patch.diff && \
+    rm me_patch.diff && \
     make MAKE_PIC=yes World && \
-    make cleanest 
+    make cleanest
 
 RUN mamba install -y -c conda-forge -c bioconda \
     gensim \
@@ -67,7 +74,7 @@ RUN mamba install -y -c conda-forge -c bioconda \
     && mamba clean -afy
     
 # Because some packages are special:
-RUN pip install arpa tensorflow-cpu
+RUN pip install arpa matplotlib pandas tensorflow-cpu
 
 RUN Rscript -e "install.packages(c('askpass', 'CCA', 'factoextra', 'FactoMineR', 'ggpattern', 'glossr', 'lmerTest', 'vowels'), repos = 'https://cloud.r-project.org/', Ncpus = parallel::detectCores())" &&\
     Rscript -e "pak::pak(c('haleyjeppson/ggmosaic', 'rezonators/rezonateR'))"
