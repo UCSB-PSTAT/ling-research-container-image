@@ -74,7 +74,7 @@ RUN mamba install -y -c conda-forge -c bioconda \
     && mamba clean -afy
     
 # Because some packages are special:
-RUN pip install arpa tensorflow-cpu
+RUN pip install arpa matplotlib tensorflow-cpu
 
 RUN Rscript -e "install.packages(c('askpass', 'CCA', 'factoextra', 'FactoMineR', 'ggpattern', 'glossr', 'lmerTest', 'vowels'), repos = 'https://cloud.r-project.org/', Ncpus = parallel::detectCores())" &&\
     Rscript -e "pak::pak(c('haleyjeppson/ggmosaic', 'rezonators/rezonateR'))"
